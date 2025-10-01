@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DivyaPath - Smart Temple & Pilgrimage Crowd Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-bg: #0a0a0a;
+            --secondary-bg: #2a1a2e; /* Shifted towards purple */
+            --tertiary-bg: #1e163e; /* Deep purple */
+            --card-bg: rgba(26, 26, 46, 0.8);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --border-glow: rgba(255, 140, 0, 0.4); /* Saffron/Orange Glow */
+            --primary-cyan: #ff8c00; /* Main accent is now Saffron */
+            --electric-blue: #ffA500;
+            --neon-purple: #9d4edd;
+            --neon-green: #39ff14;
+            --danger-red: #ff073a;
+            --warning-orange: #ff8c00;
+            --text-primary: #ffffff;
+            --text-secondary: #e0d8d6;
+            --text-muted: #a8a09a;
+            --glow-primary: 0 0 5px var(--primary-cyan);
+            --glow-secondary: 0 0 8px var(--electric-blue);
+            --shadow-deep: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, var(--primary-bg) 0%, var(--secondary-bg) 50%, var(--tertiary-bg) 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Particle System */
+        .particle-system { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .floating-particle {
+            position: absolute; border-radius: 50%;
+            background: radial-gradient(circle, var(--primary-cyan) 0%, transparent 70%);
+            animation: float 20s infinite linear;
+            opacity: 0;
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        
+        /* Navigation */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-glow);
+            z-index: 1000; padding: 1rem 2rem;
+        }
+        .nav-container { max-width: 1600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .logo {
+            font-family: 'Orbitron', monospace; font-size: 1.8rem; font-weight: 900;
+            background: linear-gradient(45deg, var(--primary-cyan), var(--electric-blue));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: var(--glow-primary);
+        }
+        .nav-links { display: flex; gap: 1rem; list-style: none; flex-wrap: wrap; }
+        .nav-links a { color: var(--text-secondary); text-decoration: none; font-weight: 600; font-size: 0.9rem; padding: 0.5rem 0.8rem; border-radius: 8px; transition: all 0.4s; }
+        .nav-links a:hover { color: var(--primary-cyan); transform: translateY(-2px); box-shadow: var(--glow-primary); }
+
+        /* Hero Section */
+        .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: relative; overflow: hidden; }
+        .hero-content { z-index: 10; max-width: 1000px; padding: 0 2rem; }
+        .hero h1 {
+            font-family: 'Orbitron', monospace; font-size: clamp(3rem, 8vw, 6rem); font-weight: 900; margin-bottom: 1rem;
+            background: linear-gradient(45deg, var(--primary-cyan), #ffd700, var(--electric-blue));
+            background-size: 200% 200%; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: gradientShift 4s ease-in-out infinite; text-shadow: var(--glow-primary);
+        }
+        @keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .hero p { font-size: clamp(1.2rem, 3vw, 1.8rem); color: var(--text-secondary); margin-bottom: 1rem; font-weight: 400; }
+        .hero .subtitle { font-size: clamp(1.5rem, 4vw, 2.2rem); font-family: 'Orbitron', monospace; margin-bottom: 3rem; }
+        .cta-button {
+            padding: 1rem 3rem; font-size: 1.2rem; font-weight: 700;
+            background: linear-gradient(45deg, var(--primary-cyan), var(--electric-blue));
+            border: none; border-radius: 50px; color: var(--primary-bg); cursor: pointer; transition: all 0.4s ease; text-transform: uppercase;
+        }
+        .cta-button:hover { transform: translateY(-3px) scale(1.05); box-shadow: var(--glow-primary), var(--shadow-deep); }
+
+        /* General Section & Card Styles */
+        .section { min-height: 100vh; padding: 8rem 2rem 4rem; display: flex; flex-direction: column; align-items: center; position: relative; }
+        .section-header {
+            font-family: 'Orbitron', monospace; font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 700; margin-bottom: 4rem;
+            background: linear-gradient(45deg, var(--primary-cyan), var(--electric-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-align: center; position: relative;
+        }
+        .section-header::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+            width: 100px; height: 3px; background: linear-gradient(45deg, var(--primary-cyan), var(--electric-blue));
+            border-radius: 2px; box-shadow: var(--glow-primary);
+        }
+        .glass-card { background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 2rem; box-shadow: var(--shadow-deep); transition: all 0.4s; }
+        .glass-card:hover { transform: translateY(-10px); border-color: var(--border-glow); box-shadow: var(--glow-secondary), var(--shadow-deep); }
+
+        /* Buttons & Forms */
+        .action-btn {
+            padding: 1rem 1.5rem; background: linear-gradient(135deg, var(--card-bg) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.1); border-radius: 15px; color: var(--text-primary); font-size: 1.1rem;
+            font-weight: 600; cursor: pointer; transition: all 0.4s; backdrop-filter: blur(10px);
+        }
+        .action-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+        .action-btn:hover:not(:disabled) { transform: translateY(-5px); border-color: var(--primary-cyan); box-shadow: var(--glow-primary); color: var(--primary-cyan); }
+        .action-btn i { margin-right: 0.8rem; font-size: 1.3rem; }
+        .form-input, .form-select {
+            width: 100%; padding: 0.8rem 1rem; margin-bottom: 1rem; border-radius: 8px; border: 1px solid var(--border-glow);
+            background: rgba(0,0,0,0.3); color: var(--text-primary); font-family: 'Rajdhani', sans-serif; font-size: 1rem;
+        }
+        .form-checkbox { margin-right: 10px; }
+        .form-label { display: flex; align-items: center; margin-bottom: 1rem; cursor: pointer;}
+
+
+        /* Blockchain UI */
+        .blockchain-container { width: 100%; max-width: 1600px; overflow-x: auto; padding: 2rem 0; }
+        .blockchain-display { display: flex; gap: 2rem; padding: 1rem; min-width: fit-content; }
+        .block { min-width: 350px; background: var(--card-bg); border: 2px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 2rem; transition: all 0.5s; opacity: 0; transform: translateY(20px); }
+        .block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .block-index { font-family: 'Orbitron', monospace; font-size: 1.5rem; color: var(--primary-cyan); }
+        .hash-display { font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--text-secondary); background: rgba(0, 0, 0, 0.3); padding: 0.8rem; border-radius: 8px; border-left: 3px solid var(--primary-cyan); margin: 1rem 0; word-break: break-all; }
+        .transaction-list { margin-top: 1.5rem; }
+        .transaction-item { background: rgba(255, 255, 255, 0.05); padding: 1rem; border-radius: 10px; margin: 0.8rem 0; }
+        .transaction-item.seva-slot { border-left: 3px solid var(--neon-green); }
+        .transaction-item.donation { border-left: 3px solid var(--primary-cyan); }
+        .transaction-item.emergency-dispatch { border-left: 3px solid var(--danger-red); }
+
+        /* Activity Log */
+        .activity-log { height: 400px; overflow-y: auto; background: rgba(0, 0, 0, 0.4); border-radius: 15px; padding: 1rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .log-entry { padding: 1rem; margin: 0.5rem 0; border-radius: 10px; border-left: 4px solid; animation: slideInRight 0.5s ease; display: flex; align-items: center; }
+        .log-entry.success { border-color: var(--neon-green); background: rgba(57, 255, 20, 0.1); }
+        .log-entry.info { border-color: var(--primary-cyan); background: rgba(255, 140, 0, 0.1); }
+        .log-entry.danger { border-color: var(--danger-red); background: rgba(255, 7, 58, 0.1); }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+        
+        /* Layouts */
+        .two-col-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; width: 100%; max-width: 1400px; align-items: center; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 2rem; width: 100%; max-width: 1600px; }
+        .feature-icon { font-size: 3rem; color: var(--primary-cyan); margin-bottom: 1.5rem; filter: drop-shadow(0 0 10px var(--primary-cyan)); }
+        .feature-title { font-family: 'Orbitron', monospace; font-size: 1.4rem; margin-bottom: 1rem; }
+        .feature-description { color: var(--text-secondary); line-height: 1.6; }
+
+        /* Map Section */
+        #live-map-container { display: grid; grid-template-columns: 3fr 1fr; gap: 2rem; width: 100%; max-width: 1600px; }
+        #map { width: 100%; height: 700px; border-radius: 15px; border: 1px solid var(--border-glow); background-color: var(--tertiary-bg); }
+        .map-legend-item { display: flex; align-items: center; margin-bottom: 0.5rem; }
+        .map-legend-color { width: 20px; height: 20px; border-radius: 50%; margin-right: 10px; }
+        .map-control-group { margin-bottom: 1.5rem; }
+        
+        /* Dashboard */
+        .stat-card { background: var(--card-bg); border-radius: 15px; padding: 2rem; text-align: center; }
+        .stat-value { font-family: 'Orbitron'; font-size: 3rem; color: var(--primary-cyan); }
+        .stat-label { font-size: 1.2rem; color: var(--text-secondary); }
+        .chart-container { position: relative; height: 180px; width: 100%; margin-top: 1rem; }
+        .temple-selector-tabs { display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+        .temple-tab { padding: 0.8rem 1.5rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-glow); border-radius: 30px; cursor: pointer; transition: all 0.3s; }
+        .temple-tab:hover, .temple-tab.active { background: var(--primary-cyan); color: var(--primary-bg); box-shadow: var(--glow-primary); }
+
+        /* YatriBand & Drone Section */
+        .iot-image { width: 100%; max-width: 400px; border-radius: 15px; filter: drop-shadow(0 0 20px var(--electric-blue)); }
+        .iot-sos-button {
+            width: 150px; height: 150px; border-radius: 50%;
+            background: radial-gradient(circle, #ff4d4d, var(--danger-red)); border: 5px solid rgba(255, 7, 58, 0.5);
+            color: white; font-family: 'Orbitron'; font-size: 1.5rem; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; box-shadow: 0 0 30px rgba(255, 7, 58, 0.5);
+        }
+        .iot-sos-button.active { animation: sos-pulse 1s infinite; }
+        @keyframes sos-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); box-shadow: 0 0 50px rgba(255, 7, 58, 1); } }
+        #drone-feed {
+            width: 100%; max-width: 500px; height: 350px;
+            border: 2px solid var(--primary-cyan); border-radius: 15px;
+            position: relative; overflow: hidden; margin: 0 auto;
+            background-image: url('https://placehold.co/500x350/0a0a0a/e0d8d6?text=Simulating+Drone+Feed...');
+            background-size: cover;
+            background-position: center;
+        }
+        #drone-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .drone-box { position: absolute; border: 2px solid var(--danger-red); color: var(--danger-red); font-size: 0.8rem; background: #ff073a33; }
+        .blinking-dot { width: 10px; height: 10px; background-color: var(--danger-red); border-radius: 50%; display: inline-block; margin-right: 5px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Architecture */
+        .arch-diagram { display: flex; justify-content: space-around; align-items: center; width: 100%; max-width: 1200px; gap: 1rem; flex-wrap: wrap; }
+        .arch-node { background: var(--card-bg); border-radius: 15px; padding: 1.5rem; text-align: center; border: 1px solid var(--border-glow); width: 180px; }
+        .arch-arrow { font-size: 2rem; color: var(--primary-cyan); }
+
+        /* Translator Chatbot */
+        #translator-btn {
+            position: fixed; bottom: 2rem; right: 2rem; width: 60px; height: 60px; border-radius: 50%;
+            border: 2px solid var(--primary-cyan); background: linear-gradient(135deg, var(--electric-blue), var(--primary-cyan));
+            color: var(--primary-bg); font-size: 1.8rem; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 2000; box-shadow: var(--glow-primary); transition: all 0.3s ease;
+        }
+        #translator-btn:hover { transform: scale(1.1); box-shadow: 0 0 30px var(--primary-cyan); }
+        #translator-popup {
+            position: fixed; bottom: 6.5rem; right: 2rem; width: 400px; height: 500px; border-radius: 15px;
+            overflow: hidden; border: 1px solid var(--border-glow); background: var(--tertiary-bg); box-shadow: var(--shadow-deep);
+            z-index: 1999; opacity: 0; transform: translateY(20px); transition: opacity 0.4s ease, transform 0.4s ease; pointer-events: none;
+        }
+        #translator-popup.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        #translator-popup iframe { width: 100%; height: 100%; border: none; }
+        
+        /* Responsive Design */
+        @media (max-width: 992px) { .two-col-layout, #live-map-container { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .section { padding: 6rem 1rem 2rem; }
+            .dashboard-grid, .arch-diagram { grid-template-columns: 1fr; }
+            .arch-arrow { transform: rotate(90deg); }
+            #translator-popup { width: calc(100vw - 2rem); height: 70vh; right: 1rem; bottom: 6rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="particle-system" id="particleSystem"></div>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">DivyaPath</div>
+            <ul class="nav-links">
+                <li><a href="#hero">Home</a></li>
+                <li><a href="#live-dashboard">Live Dashboard</a></li>
+                <li><a href="#ai-prediction">AI Prediction</a></li>
+                <li><a href="#smart-darshan">Smart Darshan</a></li>
+                <li><a href="#safety-map">Safety Map</a></li>
+                <li><a href="#yatriband">YatriBand</a></li>
+                <li><a href="#drone-surveillance">Drone Surveillance</a></li>
+                <li><a href="#seva-ledger">Seva Ledger</a></li>
+                <li><a href="#inclusive-seva">Inclusive Seva</a></li>
+                <li><a href="#architecture">Architecture</a></li>
+            </ul>
+        </div>
+    </nav>
+    
+    <section id="hero" class="hero">
+        <div class="hero-content">
+            <h1>DivyaPath</h1>
+            <p class="subtitle">Smart Pilgrimage Management for Gujarat's Holy Temples</p>
+            <p>An integrated platform using AI, IoT, and Blockchain to ensure a safe, smooth, and spiritually fulfilling experience at Somnath, Dwarka, Ambaji, and Pavagadh.</p>
+            <button class="cta-button" onclick="document.getElementById('live-dashboard').scrollIntoView()">
+                View Live Dashboard
+            </button>
+        </div>
+    </section>
+
+    <section id="live-dashboard" class="section">
+        <h2 class="section-header">Live Temple Dashboard</h2>
+        <div class="temple-selector-tabs">
+            <button class="temple-tab active" data-temple="somnath">Somnath</button>
+            <button class="temple-tab" data-temple="dwarka">Dwarka</button>
+            <button class="temple-tab" data-temple="ambaji">Ambaji</button>
+            <button class="temple-tab" data-temple="pavagadh">Pavagadh</button>
+        </div>
+        <div class="dashboard-grid">
+            <div class="stat-card glass-card">
+                <div class="stat-value" id="footfall-stat">--</div>
+                <div class="stat-label">Live Devotee Footfall</div>
+                <div class="chart-container"><canvas id="footfall-chart"></canvas></div>
+            </div>
+            <div class="stat-card glass-card">
+                <div class="stat-value" id="waittime-stat">--</div>
+                <div class="stat-label">Est. Darshan Wait Time (mins)</div>
+                <div class="chart-container"><canvas id="waittime-chart"></canvas></div>
+            </div>
+            <div class="stat-card glass-card">
+                <div class="stat-value" id="parking-stat">-- %</div>
+                <div class="stat-label">Parking Availability</div>
+                <div class="chart-container"><canvas id="parking-chart"></canvas></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="ai-prediction" class="section">
+        <h2 class="section-header">AI Crowd Surge Prediction</h2>
+        <div class="glass-card" style="width:100%; max-width:1200px">
+             <h3 style="color: var(--primary-cyan); text-align:center; margin-bottom: 1rem;">Next 7 Days Footfall Forecast: <span id="forecast-temple-name">Somnath</span></h3>
+             <div class="chart-container" style="height: 300px;"><canvas id="prediction-chart"></canvas></div>
+             <div class="feature-description" style="text-align:center; margin-top: 1rem;">Our AI model analyzes historical data, holidays, and upcoming festivals (like Navratri, Janmashtami) to predict crowd surges, enabling proactive resource allocation.</div>
+        </div>
+    </section>
+
+    <section id="smart-darshan" class="section">
+        <h2 class="section-header">Smart Darshan & Virtual Queue</h2>
+        <div class="two-col-layout">
+            <div class="glass-card">
+                <h3 style="color:var(--primary-cyan); margin-bottom: 1rem;"><i class="fas fa-ticket-alt"></i> Book Your Seva Slot</h3>
+                <p class="feature-description" style="margin-bottom: 2rem;">Skip the long lines. Book a virtual queue slot for a specific time and receive a secure, blockchain-verified digital pass on your mobile.</p>
+                <select id="darshan-temple-select" class="form-input">
+                    <option value="Somnath">Somnath</option>
+                    <option value="Dwarka">Dwarka</option>
+                    <option value="Ambaji">Ambaji</option>
+                    <option value="Pavagadh">Pavagadh</option>
+                </select>
+                <input type="date" id="darshan-date" class="form-input">
+                <select id="darshan-time-select" class="form-input">
+                    <option>09:00 - 10:00 AM</option>
+                    <option>10:00 - 11:00 AM</option>
+                    <option>04:00 - 05:00 PM</option>
+                </select>
+                <button class="action-btn" style="width:100%;" id="book-slot-btn">Generate Digital Pass</button>
+            </div>
+            <div class="glass-card" id="digital-pass-container" style="display:none; text-align:center;">
+                 <h3 style="color:var(--neon-green);">Pass Generated!</h3>
+                 <i class="fas fa-qrcode" style="font-size: 10rem; margin: 2rem 0; color: var(--text-primary);"></i>
+                 <div id="pass-details"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="safety-map" class="section">
+        <h2 class="section-header">Dynamic Safety & Emergency Map</h2>
+        <div id="live-map-container">
+            <div id="map"></div>
+            <div class="glass-card">
+                <div class="map-control-group">
+                    <h3 style="color: var(--primary-cyan); margin-bottom: 1rem;"><i class="fas fa-street-view"></i> Crowd Monitoring</h3>
+                    <p class="feature-description" style="font-size: 0.9rem; margin-bottom: 1rem;">Live crowd density visualization based on sensor and camera data.</p>
+                    <div class="map-legend-item"><div class="map-legend-color" style="background: #39ff14;"></div><span>Light Crowd</span></div>
+                    <div class="map-legend-item"><div class="map-legend-color" style="background: #ffd700;"></div><span>Moderate Crowd</span></div>
+                    <div class="map-legend-item"><div class="map-legend-color" style="background: #ff8c00;"></div><span>Heavy Crowd</span></div>
+                    <div class="map-legend-item"><div class="map-legend-color" style="background: #ff073a;"></div><span>Extreme Crowd</span></div>
+                </div>
+                <hr style="border-color: rgba(255,255,255,0.2); margin: 1.5rem 0;">
+                <div class="map-control-group">
+                    <h3 style="color: var(--primary-cyan); margin-bottom: 1rem;"><i class="fas fa-map-marked-alt"></i> Facility Locator</h3>
+                     <label class="form-label"><input type="checkbox" class="form-checkbox" id="toggle-medical"> <i class="fas fa-first-aid" style="margin-right:10px; color: #ff4d4d"></i> Medical Posts</label>
+                     <label class="form-label"><input type="checkbox" class="form-checkbox" id="toggle-water"> <i class="fas fa-tint" style="margin-right:10px; color: #00ffff"></i> Drinking Water</label>
+                     <label class="form-label"><input type="checkbox" class="form-checkbox" id="toggle-restroom"> <i class="fas fa-restroom" style="margin-right:10px; color: #f0e68c"></i> Restrooms</label>
+                </div>
+                 <hr style="border-color: rgba(255,255,255,0.2); margin: 1.5rem 0;">
+                <div class="map-control-group">
+                     <h3 style="color: var(--primary-cyan); margin-bottom: 1rem;"><i class="fas fa-route"></i> Emergency Routing</h3>
+                     <p class="feature-description" style="font-size: 0.9rem; margin-bottom: 1rem;">Click on the map to set your location, then find the nearest help.</p>
+                     <select id="emergency-service-select" class="form-select">
+                        <option value="hospital">Nearest Hospital</option>
+                        <option value="police">Nearest Police Station</option>
+                     </select>
+                     <button id="find-nearest-btn" class="action-btn" style="width: 100%;">Find Route</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="yatriband" class="section">
+        <h2 class="section-header">The 'YatriBand' Pilgrim Wearable</h2>
+        <div class="two-col-layout">
+            <div style="text-align: center;">
+                <!-- <img src="https://placehold.co/600x600/1a1a2e/ff8c00?text=YatriBand" alt="YatriBand" class="iot-image"> -->
+                 <img src="image1.jpeg" alt="YatriBand" class="iot-image">
+            </div>
+            <div class="glass-card">
+                <h3 style="color: var(--primary-cyan); margin-bottom: 1rem;"><i class="fas fa-hands-helping"></i> Your Personal Guide & Guardian</h3>
+                <p class="feature-description">A lightweight, disposable wristband for pilgrims, especially the elderly and children. It provides one-tap SOS, location tracking within the temple complex, and serves as a digital darshan pass.</p>
+                <div style="text-align: center; margin: 2rem 0;">
+                    <button class="iot-sos-button" id="yatriband-sos-btn">SOS</button>
+                </div>
+                <h4 style="color: var(--primary-cyan); margin-bottom: 1rem;">Live Status</h4>
+                <div id="yatriband-status" class="feature-description">Status: Standby</div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="drone-surveillance" class="section">
+        <h2 class="section-header">AI Drone Surveillance (IoT)</h2>
+        <div class="two-col-layout">
+            <div class="glass-card">
+                <h3 style="color: var(--primary-cyan); margin-bottom: 1rem;"><i class="fas fa-eye"></i> Aerial Intelligence Unit</h3>
+                <p class="feature-description">A fleet of autonomous drones provides a bird's-eye view of the temple complex. Onboard AI processes video feeds in real-time to detect crowd density, identify bottlenecks, and flag potential safety risks like unattended bags or unusual gatherings before they escalate.</p>
+                <button class="action-btn" id="simulate-bag-alert-btn" style="width:100%; margin-top: 1rem;">
+                    <i class="fas fa-exclamation-triangle"></i> Simulate Unattended Bag Alert
+                </button>
+            </div>
+            <div class="glass-card" style="padding: 1rem;">
+                <h3 style="color: var(--primary-cyan); margin-bottom: 1rem; text-align: center;">Live Drone Feed Simulation</h3>
+                <div id="drone-feed">
+                    <canvas id="drone-overlay"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="seva-ledger" class="section">
+        <h2 class="section-header">Immutable Seva Ledger</h2>
+         <div class="feature-description" style="text-align:center; max-width:800px; margin-bottom:2rem;">DivyaPath uses a blockchain to create a transparent, auditable record of critical temple operations, fostering trust and accountability.</div>
+        <div class="btn-grid" style="max-width: 1000px;">
+            <button class="action-btn" id="log-pass-btn"><i class="fas fa-ticket-alt"></i> Log Seva Slot Issuance</button>
+            <button class="action-btn" id="log-donation-btn"><i class="fas fa-donate"></i> Log Digital Donation</button>
+            <button class="action-btn" id="log-resource-btn"><i class="fas fa-ambulance"></i> Log Emergency Resource Dispatch</button>
+        </div>
+        <div class="glass-card" style="width: 100%; max-width: 1600px;">
+            <h3 style="margin-bottom: 1.5rem; color: var(--primary-cyan);">⛓ Live Ledger Visualization</h3>
+            <div class="blockchain-container">
+                <div class="blockchain-display" id="blockchainDisplay"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="inclusive-seva" class="section">
+         <h2 class="section-header">Inclusive Seva Features</h2>
+         <div class="feature-description" style="max-width:800px; text-align:center; margin-bottom:2rem;">Ensuring a comfortable and safe experience for every devotee.</div>
+         <div class="dashboard-grid">
+             <div class="glass-card">
+                <i class="fas fa-wheelchair feature-icon"></i>
+                <h3 class="feature-title">Accessibility Assistance</h3>
+                <p class="feature-description">Devotees can pre-book wheelchairs or request assistance via the app. YatriBands for differently-abled pilgrims can automatically notify staff at designated assistance points.</p>
+             </div>
+             <div class="glass-card">
+                <i class="fas fa-restroom feature-icon"></i>
+                <h3 class="feature-title">Smart Facility Locator</h3>
+                <p class="feature-description">The app provides an interactive map to easily locate facilities like drinking water, restrooms, medical aid posts, and cloak rooms, with cleanliness ratings.</p>
+             </div>
+             <div class="glass-card">
+                <i class="fas fa-bullhorn feature-icon"></i>
+                <h3 class="feature-title">Multilingual Support</h3>
+                <p class="feature-description">All alerts, announcements, and app interfaces are available in multiple languages, including Gujarati, Hindi, and English, ensuring clear communication for all.</p>
+             </div>
+         </div>
+    </section>
+
+    <section id="architecture" class="section">
+        <h2 class="section-header">System Architecture</h2>
+        <div class="glass-card" style="width:100%; max-width: 1400px;">
+            <div class="arch-diagram">
+                <div class="arch-node"><i class="fas fa-camera feature-icon"></i><h4>IoT & CCTV Layer</h4></div>
+                <div class="arch-arrow">&rarr;</div>
+                <div class="arch-node"><i class="fas fa-brain feature-icon"></i><h4>AI Prediction Engine</h4></div>
+                <div class="arch-arrow">&rarr;</div>
+                <div class="arch-node"><i class="fas fa-cube feature-icon"></i><h4>Blockchain Ledger</h4></div>
+                <div class="arch-arrow">&rarr;</div>
+                 <div class="arch-node"><i class="fas fa-mobile-alt feature-icon"></i><h4>Pilgrim App & Kiosks</h4></div>
+                 <div class="arch-arrow">&rarr;</div>
+                 <div class="arch-node"><i class="fas fa-users-cog feature-icon"></i><h4>Authority Dashboard</h4></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating Translator Chatbot -->
+    <button id="translator-btn"><i class="fas fa-language"></i></button>
+    <div id="translator-popup">
+        <iframe src="https://tanushka-lokegaonkar-audio-translator.hf.space" frameborder="0" allow="microphone; autoplay; camera" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+
+    <!-- Library Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Main Application Logic Script -->
+    <script>
+        let blockchain;
+        const MAX_LOG_ENTRIES = 50; 
+        
+        // --- CORE BLOCKCHAIN LOGIC ---
+        class DivyaPathBlockchain {
+            constructor() { this.chain = []; this.pendingTransactions = []; this.difficulty = 2; this.createGenesisBlock(); }
+            createGenesisBlock() { const genesis = new Block(0, Date.now(), [{ type: 'genesis', data: 'Genesis Block: DivyaPath Ledger Initialized' }], '0'); this.chain.push(genesis); }
+            getLatestBlock() { return this.chain[this.chain.length - 1]; }
+            addTransaction(transaction) { this.pendingTransactions.push(transaction); }
+            minePendingTransactions() {
+                if (this.pendingTransactions.length === 0) return null;
+                const block = new Block(this.getLatestBlock().index + 1, Date.now(), this.pendingTransactions, this.getLatestBlock().hash);
+                block.mineBlock(this.difficulty); this.chain.push(block);
+                this.pendingTransactions = []; return block;
+            }
+        }
+        class Block {
+            constructor(index, timestamp, transactions, previousHash = '') { this.index = index; this.timestamp = timestamp; this.transactions = transactions; this.previousHash = previousHash; this.hash = this.calculateHash(); this.nonce = 0; }
+            calculateHash() { return CryptoJS.SHA256(this.index + this.previousHash + this.timestamp + JSON.stringify(this.transactions) + this.nonce).toString(); }
+            mineBlock(difficulty) { const target = Array(difficulty + 1).join('0'); while (this.hash.substring(0, difficulty) !== target) { this.nonce++; this.hash = this.calculateHash(); } }
+        }
+
+        // --- UI & SIMULATION LOGIC ---
+        document.addEventListener('DOMContentLoaded', () => {
+            blockchain = new DivyaPathBlockchain(); 
+            renderBlockchain();
+            createParticles();
+            setupPredictionChart(); // Initialize Prediction Chart first
+            setupDashboard();       // Then Dashboard which uses it
+            setupEventListeners();
+            startDroneSimulation();
+        });
+
+        function setupEventListeners() {
+            // Smart Darshan
+            document.getElementById('book-slot-btn').onclick = () => {
+                const temple = document.getElementById('darshan-temple-select').value;
+                const passId = `DP-${Math.floor(Math.random() * 90000) + 10000}`;
+                document.getElementById('pass-details').innerHTML = `<strong>Temple:</strong> ${temple}<br><strong>Pass ID:</strong> ${passId}`;
+                document.getElementById('digital-pass-container').style.display = 'block';
+                blockchain.addTransaction({type: 'seva-slot', data: `Seva Slot ${passId} booked for ${temple}`});
+                renderBlockchain();
+            };
+            
+            // Seva Ledger Buttons
+            document.getElementById('log-pass-btn').onclick = () => { blockchain.addTransaction({type: 'seva-slot', data: 'Seva Slot DP-S456 issued'}); renderBlockchain(); };
+            document.getElementById('log-donation-btn').onclick = () => { blockchain.addTransaction({type: 'donation', data: 'Donation of ₹501 received from 0x...a4b2'}); renderBlockchain(); };
+            document.getElementById('log-resource-btn').onclick = () => { blockchain.addTransaction({type: 'emergency-dispatch', data: 'Medical Team dispatched to Zone C'}); renderBlockchain(); };
+            
+            // Map Controls
+            document.getElementById('find-nearest-btn').onclick = findNearestService;
+            document.getElementById('toggle-medical').onchange = (e) => toggleFacilityMarkers('medical', e.target.checked);
+            document.getElementById('toggle-water').onchange = (e) => toggleFacilityMarkers('water', e.target.checked);
+            document.getElementById('toggle-restroom').onchange = (e) => toggleFacilityMarkers('restroom', e.target.checked);
+
+            // YatriBand SOS
+            document.getElementById('yatriband-sos-btn').onclick = (e) => {
+                e.target.classList.add('active');
+                document.getElementById('yatriband-status').textContent = 'Status: SOS Signal Transmitted!';
+                blockchain.addTransaction({type: 'emergency-dispatch', data: 'SOS from YatriBand #Y-1138'});
+                renderBlockchain(); setTimeout(() => { e.target.classList.remove('active'); document.getElementById('yatriband-status').textContent = 'Status: Standby'; }, 3000);
+            };
+
+            // Drone Alert Simulation
+            document.getElementById('simulate-bag-alert-btn').onclick = simulateBagAlert;
+
+            // Translator
+            const translatorBtn = document.getElementById('translator-btn');
+            const translatorPopup = document.getElementById('translator-popup');
+            translatorBtn.onclick = () => translatorPopup.classList.toggle('show');
+        }
+        
+        // --- DASHBOARD LOGIC ---
+        let footfallChart, waittimeChart, parkingChart, predictionChart;
+        const templeData = {
+            somnath: { footfall: 5000, wait: 30, parking: 80, forecast: [5, 6, 5.5, 8, 15, 12, 7] },
+            dwarka: { footfall: 4000, wait: 25, parking: 70, forecast: [4, 4.5, 5, 12, 18, 10, 6] },
+            ambaji: { footfall: 6000, wait: 45, parking: 60, forecast: [6, 7, 6.5, 9, 20, 22, 10] },
+            pavagadh: { footfall: 3000, wait: 50, parking: 50, forecast: [3, 3.5, 4, 7, 18, 15, 5] },
+        };
+        
+        function setupDashboard() {
+            const chartOptions = (color) => ({ responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { color: 'var(--text-secondary)' } }, x: { ticks: { display: false } } }, plugins: { legend: { display: false } } });
+            footfallChart = new Chart(document.getElementById('footfall-chart').getContext('2d'), { type: 'line', data: { labels: [], datasets: [{ data: [], borderColor: 'var(--electric-blue)', tension: 0.4, fill: true, backgroundColor: '#0080ff33' }] }, options: chartOptions() });
+            waittimeChart = new Chart(document.getElementById('waittime-chart').getContext('2d'), { type: 'line', data: { labels: [], datasets: [{ data: [], borderColor: 'var(--primary-cyan)', tension: 0.4, fill: true, backgroundColor: '#ff8c0033' }] }, options: chartOptions() });
+            parkingChart = new Chart(document.getElementById('parking-chart').getContext('2d'), { type: 'line', data: { labels: [], datasets: [{ data: [], borderColor: 'var(--neon-green)', tension: 0.4, fill: true, backgroundColor: '#39ff1433' }] }, options: chartOptions() });
+            const tabs = document.querySelectorAll('.temple-tab');
+            tabs.forEach(tab => tab.addEventListener('click', (e) => { tabs.forEach(t => t.classList.remove('active')); e.target.classList.add('active'); updateDashboard(e.target.dataset.temple); }));
+            updateDashboard('somnath'); setInterval(() => updateDashboard(document.querySelector('.temple-tab.active').dataset.temple, true), 3000);
+        }
+
+        function updateChart(chart, newData) {
+            const data = chart.data.datasets[0].data; if (data.length > 20) data.shift(); data.push(newData);
+            chart.data.labels.push(''); if (chart.data.labels.length > 20) chart.data.labels.shift();
+            chart.update('none');
+        }
+
+        function updateDashboard(temple, isDynamic = false) {
+            const data = templeData[temple]; let currentFootfall = data.footfall; let currentWait = data.wait; let currentParking = data.parking;
+            if (isDynamic) { currentFootfall += (Math.random() - 0.5) * 200; currentWait += (Math.random() - 0.5) * 5; currentParking += (Math.random() - 0.5) * 10; }
+            currentFootfall = Math.max(500, currentFootfall); currentWait = Math.max(10, currentWait); currentParking = Math.max(0, Math.min(100, currentParking));
+            document.getElementById('footfall-stat').textContent = Math.round(currentFootfall);
+            document.getElementById('waittime-stat').textContent = Math.round(currentWait);
+            document.getElementById('parking-stat').textContent = `${Math.round(currentParking)} %`;
+            updateChart(footfallChart, currentFootfall); updateChart(waittimeChart, currentWait); updateChart(parkingChart, currentParking);
+            document.getElementById('forecast-temple-name').textContent = temple.charAt(0).toUpperCase() + temple.slice(1);
+            if (predictionChart && predictionChart.data.datasets[0]) {
+                predictionChart.data.datasets[0].data = data.forecast; 
+                predictionChart.update();
+            }
+        }
+
+        function setupPredictionChart() {
+            const days = ['Day 1', 'Day 2', 'Day 3', 'Day 4 (Fest)', 'Day 5 (Fest)', 'Day 6', 'Day 7'];
+            predictionChart = new Chart(document.getElementById('prediction-chart').getContext('2d'), {
+                type: 'bar', data: { labels: days, datasets: [{ label: 'Predicted Footfall (in thousands)', data: [], backgroundColor: '#ff8c0080', borderColor: 'var(--primary-cyan)', borderWidth: 2 }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { color: 'var(--text-secondary)'} }, x: { ticks: { color: 'var(--text-secondary)'} } }, plugins: { legend: { display: false } } }
+            });
+        }
+        
+        // --- BLOCKCHAIN RENDERING ---
+        function renderBlockchain() {
+            blockchain.minePendingTransactions(); // For demo purposes, mine immediately
+            const display = document.getElementById('blockchainDisplay'); display.innerHTML = '';
+            blockchain.chain.forEach(block => {
+                const blockEl = document.createElement('div'); blockEl.className = 'block';
+                blockEl.innerHTML = `<div class="block-header"><div class="block-index">Block #${block.index}</div></div><div class="hash-display"><strong>Hash:</strong><br>${block.hash.substring(0,40)}...</div><div class="hash-display"><strong>Prev Hash:</strong><br>${block.previousHash.substring(0,40)}...</div><div class="transaction-list"><strong>Events (${block.transactions.length}):</strong>${block.transactions.map(tx => `<div class="transaction-item ${tx.type}">${tx.data}</div>`).join('')}</div>`;
+                display.appendChild(blockEl);
+                setTimeout(() => { blockEl.style.opacity = '1'; blockEl.style.transform = 'translateY(0)'; }, 100);
+            });
+            if (display.parentElement) { display.parentElement.scrollLeft = display.parentElement.scrollWidth; }
+        }
+
+        // --- MAP & DRONE LOGIC ---
+        let map, infoWindow, userLocationMarker;
+        let crowdDensityCircles = [];
+        let facilityMarkers = { medical: [], water: [], restroom: [] };
+        let droneState = { alert: false };
+
+        const templeLocations = { somnath: { lat: 20.8880, lng: 70.4013 }, dwarka: { lat: 22.2393, lng: 68.9681 }, ambaji: { lat: 24.3312, lng: 72.8562 }, pavagadh: { lat: 22.4646, lng: 73.5184 } };
+        
+        // Data for Dwarka
+        const facilityLocations = {
+            medical: [ { lat: 22.2398, lng: 68.9675, name: "Medical Post A" }, { lat: 22.2385, lng: 68.9690, name: "Medical Post B" } ],
+            water: [ { lat: 22.2390, lng: 68.9670, name: "Water Station 1" }, { lat: 22.2400, lng: 68.9685, name: "Water Station 2" } ],
+            restroom: [ { lat: 22.2388, lng: 68.9668, name: "Restroom Block X" }, { lat: 22.2402, lng: 68.9692, name: "Restroom Block Y" } ]
+        };
+        const emergencyServices = {
+            hospital: [{ lat: 22.245, lng: 68.972, name: "Community Hospital Dwarka"}],
+            police: [{ lat: 22.241, lng: 68.965, name: "Dwarka Police Station"}]
+        };
+
+        function generateCrowdZones() {
+            let zones = [];
+            const center = templeLocations.dwarka;
+            for(let i=0; i < 50; i++) {
+                zones.push({
+                    lat: center.lat + (Math.random() - 0.5) * 0.005,
+                    lng: center.lng + (Math.random() - 0.5) * 0.005,
+                    density: Math.floor(Math.random() * 4) + 1 // 1 to 4
+                });
+            }
+            return zones;
+        }
+        const crowdDensityZones = generateCrowdZones();
+
+        function initMap() {
+            const center = templeLocations.dwarka; 
+            map = new google.maps.Map(document.getElementById("map"), {
+                zoom: 16, center: center,
+                styles: [ { elementType: "geometry", stylers: [{ color: "#242f3e" }] }, { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] }, { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] }, { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] }, { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] }, { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#263c3f" }] }, { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#6b9a76" }] }, { featureType: "road", elementType: "geometry", stylers: [{ color: "#38414e" }] }, { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#212a37" }] }, { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#9ca5b3" }] }, { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#746855" }] }, { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#1f2835" }] }, { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#f3d19c" }] }, { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2f3948" }] }, { featureType: "transit.station", elementType: "labels.text.fill", stylers: [{ color: "#d59563" }] }, { featureType: "water", elementType: "geometry", stylers: [{ color: "#17263c" }] }, { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#515c6d" }] }, { featureType: "water", elementType: "labels.text.stroke", stylers: [{ color: "#17263c" }] } ]
+            });
+            
+            infoWindow = new google.maps.InfoWindow();
+            
+            drawCrowdDensityZones();
+            
+            map.addListener('click', (e) => {
+                if (userLocationMarker) userLocationMarker.setMap(null);
+                userLocationMarker = new google.maps.Marker({
+                    position: e.latLng, map: map,
+                    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: "white", fillOpacity: 1, strokeColor: "black", strokeWeight: 2 },
+                    title: "Your Location"
+                });
+            });
+        }
+        window.initMap = initMap; // Make initMap globally available for the callback
+        
+        function drawCrowdDensityZones() {
+            const densityColors = ['#39ff14', '#ffd700', '#ff8c00', '#ff073a'];
+            crowdDensityZones.forEach(zone => {
+                const circle = new google.maps.Circle({
+                    strokeColor: densityColors[zone.density - 1], strokeOpacity: 0.6, strokeWeight: 1,
+                    fillColor: densityColors[zone.density - 1], fillOpacity: 0.3,
+                    map, center: { lat: zone.lat, lng: zone.lng }, radius: 20
+                });
+                crowdDensityCircles.push(circle);
+            });
+        }
+
+        function toggleFacilityMarkers(type, show) {
+            if (show && facilityMarkers[type].length === 0) { // Create markers on first toggle
+                const locations = facilityLocations[type];
+                const icons = {
+                    medical: 'http://maps.google.com/mapfiles/ms/icons/red-dot.png',
+                    water: 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+                    restroom: 'http://maps.google.com/mapfiles/ms/icons/yellow-dot.png'
+                };
+                locations.forEach(loc => {
+                    const marker = new google.maps.Marker({
+                        position: loc, map, title: loc.name, icon: icons[type]
+                    });
+                    marker.addListener('click', () => {
+                        infoWindow.setContent(`<strong>${loc.name}</strong><br>Cleanliness: ${(Math.random() * (5.0 - 4.2) + 4.2).toFixed(1)}/5.0`);
+                        infoWindow.open(map, marker);
+                    });
+                    facilityMarkers[type].push(marker);
+                });
+            } else {
+                facilityMarkers[type].forEach(marker => marker.setMap(show ? map : null));
+            }
+        }
+
+        function findNearestService() {
+            if (!userLocationMarker) {
+                alert("Please click on the map to set your location first.");
+                return;
+            }
+            const serviceType = document.getElementById('emergency-service-select').value;
+            const locations = emergencyServices[serviceType];
+            const origin = userLocationMarker.getPosition();
+            let minDistance = Infinity;
+            let closestLocation = null;
+            locations.forEach(loc => {
+                const distance = google.maps.geometry.spherical.computeDistanceBetween(origin, new google.maps.LatLng(loc.lat, loc.lng));
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestLocation = loc;
+                }
+            });
+            if (closestLocation) {
+                const originLat = origin.lat();
+                const originLng = origin.lng();
+                const destLat = closestLocation.lat;
+                const destLng = closestLocation.lng;
+                const url = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}`;
+                window.open(url, '_blank');
+            }
+        }
+        
+        function simulateBagAlert() {
+            if (!droneState.alert) {
+                droneState.alert = true;
+                blockchain.addTransaction({type: 'emergency-dispatch', data: 'ALERT: Unattended bag detected by Drone D-42.'});
+                renderBlockchain();
+                setTimeout(() => { droneState.alert = false; }, 5000); // Reset alert after 5 seconds
+            }
+        }
+
+        function startDroneSimulation() {
+            const canvas = document.getElementById('drone-overlay');
+            const ctx = canvas.getContext('2d');
+            const feed = document.getElementById('drone-feed');
+            canvas.width = feed.clientWidth; canvas.height = feed.clientHeight;
+
+            let boxes = [{x: 50, y: 100, w: 60, h: 80, label: "DENSE CROWD"}, {x: 200, y: 150, w: 80, h: 100, label: "BOTTLENECK"}];
+            let personDots = [];
+            for (let i = 0; i < 20; i++) {
+                personDots.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw heatmap
+                const gradient = ctx.createRadialGradient(100, 150, 50, 100, 150, 150);
+                gradient.addColorStop(0, 'rgba(255, 0, 0, 0.5)');
+                gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw person dots
+                ctx.fillStyle = 'rgba(57, 255, 20, 0.7)';
+                personDots.forEach(dot => {
+                    ctx.beginPath();
+                    ctx.arc(dot.x, dot.y, 2, 0, 2 * Math.PI);
+                    ctx.fill();
+                    dot.x += (Math.random() - 0.5);
+                    dot.y += (Math.random() - 0.5);
+                });
+
+                // Draw analysis boxes
+                boxes.forEach(box => {
+                    ctx.strokeStyle = 'var(--warning-orange)'; ctx.lineWidth = 2;
+                    ctx.strokeRect(box.x, box.y, box.w, box.h);
+                    ctx.fillStyle = 'var(--warning-orange)'; ctx.font = '12px Orbitron';
+                    ctx.fillText(box.label, box.x, box.y - 5);
+                });
+
+                // Draw alert box if active
+                if (droneState.alert) {
+                    ctx.strokeStyle = 'var(--danger-red)'; ctx.lineWidth = 3;
+                    ctx.strokeRect(150, 50, 120, 90);
+                    ctx.fillStyle = 'var(--danger-red)'; ctx.font = 'bold 14px Orbitron';
+                    ctx.fillText("ALERT: UNATTENDED OBJECT", 150, 45);
+                }
+
+                // Draw HUD
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)'; ctx.font = '12px Orbitron';
+                ctx.fillText('ALT: 50m', 10, canvas.height - 10);
+                ctx.fillText('GPS: 22.2393, 68.9681', 10, canvas.height - 25);
+                ctx.fillText('STATUS: PATROLLING SECTOR B', 10, 20);
+                
+                // AI Status
+                const aiStatusText = droneState.alert ? 'ALERT TRIGGERED!' : 'ANALYZING...';
+                const aiStatusColor = droneState.alert ? 'var(--danger-red)' : 'var(--neon-green)';
+                ctx.fillStyle = aiStatusColor;
+                ctx.fillText(`AI Status: ${aiStatusText}`, canvas.width - 150, 20);
+                
+                // Live indicator
+                ctx.fillStyle = 'var(--danger-red)';
+                ctx.fillText('LIVE', canvas.width - 40, canvas.height - 10);
+                ctx.beginPath();
+                ctx.arc(canvas.width - 50, canvas.height - 14, 4, 0, 2 * Math.PI);
+                ctx.fill();
+
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // --- BACKGROUND ANIMATIONS ---
+        function createParticles() {
+            const particleSystem = document.getElementById('particleSystem');
+            function animationLoop() {
+                 if (document.querySelectorAll('.floating-particle').length < 20) {
+                    const p = document.createElement('div');
+                    p.className = 'floating-particle';
+                    p.style.left = Math.random() * 100 + '%'; p.style.width = p.style.height = (Math.random() * 3 + 2) + 'px';
+                    p.style.animationDuration = (Math.random() * 10 + 15) + 's'; p.style.animationDelay = '-' + Math.random() * 20 + 's';
+                    particleSystem.appendChild(p); setTimeout(() => p.remove(), 25000);
+                }
+                setTimeout(animationLoop, 500);
+            }
+            animationLoop();
+        }
+    </script>
+    
+    <!-- Asynchronous Map Library Script with Key -->
+    <script async defer src="https://maps.googleapis.com/maps/api/js?callback=initMap&libraries=geometry"></script>
+
+
+
+</body>
+</html>
